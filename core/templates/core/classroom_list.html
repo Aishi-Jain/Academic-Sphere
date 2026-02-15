@@ -1,0 +1,11 @@
+<h2>Classrooms</h2>
+
+<a href="{% url 'classroom_add' %}">Add Classroom</a><br><br>
+
+{% for classroom in classrooms %}
+    {{ classroom.room_no }} - Capacity: {{ classroom.capacity }} - {{ classroom.department }} <br>
+{% empty %}
+    No classrooms added yet.
+{% endfor %}
+
+<a href="{% url 'home' %}">Back</a>

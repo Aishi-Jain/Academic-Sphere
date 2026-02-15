@@ -1,0 +1,9 @@
+<h2>Users</h2>
+
+<a href="{% url 'user_add' %}">Add User</a><br><br>
+
+{% for user in users %}
+    {{ user.username }} - {{ user.role }} - {{ user.department }} <br>
+{% endfor %}
+
+<a href="{% url 'home' %}">Back</a>

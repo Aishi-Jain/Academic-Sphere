@@ -1,3 +1,109 @@
 from django.shortcuts import render
+from django.contrib.auth.decorators import login_required
+from .permissions import admin_required, faculty_required, student_required
+from django.contrib.auth import authenticate, login, logout
+from django.shortcuts import redirect
+from django.contrib import messages
+from django.views.generic import ListView, CreateView
+from django.urls import reverse_lazy
+from .models import User, Classroom, Circular
+from .forms import UserForm, ClassroomForm, CircularForm
+from .permissions import admin_required
 
-# Create your views here.
+
+
+@login_required
+def home_redirect(request):
+    return render(request, 'core/home.html')
+
+    if request.user.role == 'ADMIN' or request.user.is_superuser:
+        return render(request, 'core/admin_dashboard.html')
+
+    elif request.user.role == 'FACULTY':
+        return render(request, 'core/faculty_dashboard.html')
+
+    elif request.user.role == 'STUDENT':
+        return render(request, 'core/student_dashboard.html')
+
+    else:
+        return render(request, 'core/unauthorized.html')
+    
+def dashboard_redirect(request):
+    if not request.user.is_authenticated:
+        return redirect('login')
+
+    if request.user.role == 'ADMIN' or request.user.is_superuser:
+        return render(request, 'core/admin_dashboard.html')
+
+    elif request.user.role == 'FACULTY':
+        return render(request, 'core/faculty_dashboard.html')
+
+    elif request.user.role == 'STUDENT':
+        return render(request, 'core/student_dashboard.html')
+
+    else:
+        return render(request, 'core/unauthorized.html')
+
+
+    
+def login_view(request):
+    if request.method == 'POST':
+        username = request.POST['username']
+        password = request.POST['password']
+
+        user = authenticate(request, username=username, password=password)
+
+        if user is not None:
+            login(request, user)
+            return redirect('dashboard')
+        else:
+            messages.error(request, "Invalid credentials")
+
+    return render(request, 'core/login.html')
+
+
+def logout_view(request):
+    logout(request)
+    return redirect('login')
+
+class UserListView(ListView):
+    model = User
+    template_name = 'core/user_list.html'
+    context_object_name = 'users'
+
+    def dispatch(self, request, *args, **kwargs):
+        if not (request.user.role == 'ADMIN' or request.user.is_superuser):
+            return redirect('home')
+        return super().dispatch(request, *args, **kwargs)
+
+class UserCreateView(CreateView):
+    model = User
+    form_class = UserForm
+    template_name = 'core/user_form.html'
+    success_url = reverse_lazy('user_list')
+
+    def dispatch(self, request, *args, **kwargs):
+        if not (request.user.role == 'ADMIN' or request.user.is_superuser):
+            return redirect('home')
+        return super().dispatch(request, *args, **kwargs)
+
+class ClassroomListView(ListView):
+    model = Classroom
+    template_name = 'core/classroom_list.html'
+    context_object_name = 'classrooms'
+
+    def dispatch(self, request, *args, **kwargs):
+        if not (request.user.role == 'ADMIN' or request.user.is_superuser):
+            return redirect('home')
+        return super().dispatch(request, *args, **kwargs)
+
+class ClassroomCreateView(CreateView):
+    model = Classroom
+    form_class = ClassroomForm
+    template_name = 'core/classroom_form.html'
+    success_url = reverse_lazy('classroom_list')
+
+    def dispatch(self, request, *args, **kwargs):
+        if not (request.user.role == 'ADMIN' or request.user.is_superuser):
+            return redirect('home')
+        return super().dispatch(request, *args, **kwargs)
