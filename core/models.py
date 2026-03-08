@@ -77,17 +77,19 @@ class Circular(models.Model):
         return self.title
 
 class Exam(models.Model):
+
     EXAM_TYPE = [
         ('MID1', 'Mid 1'),
         ('MID2', 'Mid 2'),
     ]
 
     exam_type = models.CharField(max_length=10, choices=EXAM_TYPE)
+    year = models.IntegerField()   # 1,2,3,4
     semester = models.IntegerField()
     exam_date = models.DateField()
 
     def __str__(self):
-        return f"{self.get_exam_type_display()} - Semester {self.semester}"
+        return f"{self.get_exam_type_display()} - Year {self.year}"
     
 class ExamStudent(models.Model):
     exam = models.ForeignKey(Exam, on_delete=models.CASCADE)
