@@ -1,0 +1,10 @@
+<h2>Delete User</h2>
+
+<p>Are you sure you want to delete "{{ object.username }}"?</p>
+
+<form method="POST">
+    {% csrf_token %}
+    <button type="submit">Confirm Delete</button>
+</form>
+
+<a href="{% url 'user_list' %}">Cancel</a>

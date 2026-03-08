@@ -1,5 +1,15 @@
 <h1>AcademicSphere ERP</h1>
 
+<h2>All Circulars</h2>
+
+{% for circular in circulars %}
+    <b>{{ circular.title }}</b><br>
+    {{ circular.content }}<br>
+    <hr>
+{% empty %}
+    No circulars available.
+{% endfor %}
+
 <hr>
 
 <h3>Login As:</h3>

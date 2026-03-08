@@ -3,7 +3,11 @@
 <a href="{% url 'user_add' %}">Add User</a><br><br>
 
 {% for user in users %}
-    {{ user.username }} - {{ user.role }} - {{ user.department }} <br>
+    {{ user.username }} - {{ user.role }} - {{ user.department }}
+
+    <a href="{% url 'user_edit' user.id %}">Edit</a>
+    <a href="{% url 'user_delete' user.id %}">Delete</a>
+    <br>
 {% endfor %}
 
 <a href="{% url 'home' %}">Back</a>

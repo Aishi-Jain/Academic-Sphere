@@ -9,7 +9,17 @@ urlpatterns = [
 
     path('dashboard/users/', views.UserListView.as_view(), name='user_list'),
     path('dashboard/users/add/', views.UserCreateView.as_view(), name='user_add'),
-    
+    path('dashboard/users/edit/<int:pk>/', views.UserUpdateView.as_view(), name='user_edit'),
+    path('dashboard/users/delete/<int:pk>/', views.UserDeleteView.as_view(), name='user_delete'),
+
     path('dashboard/classrooms/', views.ClassroomListView.as_view(), name='classroom_list'),
     path('dashboard/classrooms/add/', views.ClassroomCreateView.as_view(), name='classroom_add'),
+    path('dashboard/classrooms/edit/<int:pk>/', views.ClassroomUpdateView.as_view(), name='classroom_edit'),
+    path('dashboard/classrooms/delete/<int:pk>/', views.ClassroomDeleteView.as_view(), name='classroom_delete'),
+
+    path('dashboard/circulars/', views.CircularListView.as_view(), name='circular_list'),
+    path('dashboard/circulars/add/', views.CircularCreateView.as_view(), name='circular_add'),
+    path('dashboard/circulars/edit/<int:pk>/', views.CircularUpdateView.as_view(), name='circular_edit'),
+    path('dashboard/circulars/delete/<int:pk>/', views.CircularDeleteView.as_view(), name='circular_delete'),
+
 ]

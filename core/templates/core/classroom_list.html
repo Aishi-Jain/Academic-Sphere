@@ -3,9 +3,12 @@
 <a href="{% url 'classroom_add' %}">Add Classroom</a><br><br>
 
 {% for classroom in classrooms %}
-    {{ classroom.room_no }} - Capacity: {{ classroom.capacity }} - {{ classroom.department }} <br>
-{% empty %}
-    No classrooms added yet.
+    {{ classroom.room_no }} - Capacity: {{ classroom.capacity }} - {{ classroom.department }}
+
+    <a href="{% url 'classroom_edit' classroom.id %}">Edit</a>
+    <a href="{% url 'classroom_delete' classroom.id %}">Delete</a>
+
+    <br>
 {% endfor %}
 
 <a href="{% url 'home' %}">Back</a>

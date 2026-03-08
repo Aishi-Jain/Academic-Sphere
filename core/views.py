@@ -9,12 +9,14 @@ from django.urls import reverse_lazy
 from .models import User, Classroom, Circular
 from .forms import UserForm, ClassroomForm, CircularForm
 from .permissions import admin_required
-
-
+from .models import Circular
+from .forms import CircularForm
+from django.views.generic import UpdateView, DeleteView
 
 @login_required
 def home_redirect(request):
-    return render(request, 'core/home.html')
+    circulars = Circular.objects.all()
+    return render(request, 'core/home.html', {'circulars': circulars})
 
     if request.user.role == 'ADMIN' or request.user.is_superuser:
         return render(request, 'core/admin_dashboard.html')
@@ -71,15 +73,39 @@ class UserListView(ListView):
     template_name = 'core/user_list.html'
     context_object_name = 'users'
 
-    def dispatch(self, request, *args, **kwargs):
-        if not (request.user.role == 'ADMIN' or request.user.is_superuser):
-            return redirect('home')
-        return super().dispatch(request, *args, **kwargs)
+    def get_queryset(self):
+        user = self.request.user
+
+        if user.role == 'ADMIN' or user.is_superuser:
+            return User.objects.all()
+
+        return User.objects.filter(department=user.department)
 
 class UserCreateView(CreateView):
     model = User
     form_class = UserForm
     template_name = 'core/user_form.html'
+    success_url = reverse_lazy('user_list')
+
+    def dispatch(self, request, *args, **kwargs):
+        if not (request.user.role == 'ADMIN' or request.user.is_superuser):
+            return redirect('home')
+        return super().dispatch(request, *args, **kwargs)
+    
+class UserUpdateView(UpdateView):
+    model = User
+    form_class = UserForm
+    template_name = 'core/user_form.html'
+    success_url = reverse_lazy('user_list')
+
+    def dispatch(self, request, *args, **kwargs):
+        if not (request.user.role == 'ADMIN' or request.user.is_superuser):
+            return redirect('home')
+        return super().dispatch(request, *args, **kwargs)
+    
+class UserDeleteView(DeleteView):
+    model = User
+    template_name = 'core/user_confirm_delete.html'
     success_url = reverse_lazy('user_list')
 
     def dispatch(self, request, *args, **kwargs):
@@ -107,3 +133,72 @@ class ClassroomCreateView(CreateView):
         if not (request.user.role == 'ADMIN' or request.user.is_superuser):
             return redirect('home')
         return super().dispatch(request, *args, **kwargs)
+    
+class ClassroomUpdateView(UpdateView):
+    model = Classroom
+    form_class = ClassroomForm
+    template_name = 'core/classroom_form.html'
+    success_url = reverse_lazy('classroom_list')
+
+    def dispatch(self, request, *args, **kwargs):
+        if not (request.user.role == 'ADMIN' or request.user.is_superuser):
+            return redirect('home')
+        return super().dispatch(request, *args, **kwargs)
+    
+class ClassroomDeleteView(DeleteView):
+    model = Classroom
+    template_name = 'core/classroom_confirm_delete.html'
+    success_url = reverse_lazy('classroom_list')
+
+    def dispatch(self, request, *args, **kwargs):
+        if not (request.user.role == 'ADMIN' or request.user.is_superuser):
+            return redirect('home')
+        return super().dispatch(request, *args, **kwargs)
+
+class CircularListView(ListView):
+    model = Circular
+    template_name = 'core/circular_list.html'
+    context_object_name = 'circulars'
+
+    def get_queryset(self):
+        user = self.request.user
+
+        if user.role == 'ADMIN' or user.is_superuser:
+            return Circular.objects.all()
+
+        return Circular.objects.filter(
+            department=user.department
+        ) | Circular.objects.filter(is_global=True)
+
+class CircularCreateView(CreateView):
+    model = Circular
+    form_class = CircularForm
+    template_name = 'core/circular_form.html'
+    success_url = reverse_lazy('circular_list')
+
+    def dispatch(self, request, *args, **kwargs):
+        if not (request.user.role == 'ADMIN' or request.user.is_superuser):
+            return redirect('home')
+        return super().dispatch(request, *args, **kwargs)
+    
+class CircularUpdateView(UpdateView):
+    model = Circular
+    form_class = CircularForm
+    template_name = 'core/circular_form.html'
+    success_url = reverse_lazy('circular_list')
+
+    def dispatch(self, request, *args, **kwargs):
+        if not (request.user.role == 'ADMIN' or request.user.is_superuser):
+            return redirect('home')
+        return super().dispatch(request, *args, **kwargs)
+    
+class CircularDeleteView(DeleteView):
+    model = Circular
+    template_name = 'core/circular_confirm_delete.html'
+    success_url = reverse_lazy('circular_list')
+
+    def dispatch(self, request, *args, **kwargs):
+        if not (request.user.role == 'ADMIN' or request.user.is_superuser):
+            return redirect('home')
+        return super().dispatch(request, *args, **kwargs)
+

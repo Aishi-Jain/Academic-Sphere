@@ -1,0 +1,10 @@
+<h2>Delete Classroom</h2>
+
+<p>Are you sure you want to delete room "{{ object.room_no }}"?</p>
+
+<form method="POST">
+    {% csrf_token %}
+    <button type="submit">Confirm Delete</button>
+</form>
+
+<a href="{% url 'classroom_list' %}">Cancel</a>
