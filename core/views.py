@@ -1,10 +1,13 @@
+import csv
+from django.shortcuts import get_object_or_404
+from django.contrib import messages
 from django.shortcuts import render
 from django.contrib.auth.decorators import login_required
 from .permissions import admin_required, faculty_required, student_required
 from django.contrib.auth import authenticate, login, logout
 from django.shortcuts import redirect
 from django.contrib import messages
-from django.views.generic import ListView, CreateView
+from django.views.generic import View, ListView, CreateView
 from django.urls import reverse_lazy
 from .models import User, Classroom, Circular
 from .forms import UserForm, ClassroomForm, CircularForm
@@ -12,7 +15,7 @@ from .permissions import admin_required
 from .models import Circular
 from .forms import CircularForm
 from django.views.generic import UpdateView, DeleteView
-from .models import Exam, ExamStudent, SeatingPlan, RoomAllocation
+from .models import Exam, ExamStudent, SeatingPlan, RoomAllocation, Department
 from .forms import ExamForm, ExamStudentUploadForm
 
 @login_required
@@ -215,3 +218,52 @@ class ExamCreateView(CreateView):
     form_class = ExamForm
     template_name = 'core/exam_form.html'
     success_url = reverse_lazy('exam_list')
+
+class UploadExamStudentsView(View):
+
+    template_name = 'core/upload_students.html'
+
+    def get(self, request, exam_id):
+        form = ExamStudentUploadForm()
+        return render(request, self.template_name, {'form': form})
+
+    def post(self, request, exam_id):
+
+        form = ExamStudentUploadForm(request.POST, request.FILES)
+
+        if form.is_valid():
+
+            exam = get_object_or_404(Exam, id=exam_id)
+
+            csv_file = request.FILES['csv_file']
+
+            decoded_file = csv_file.read().decode('utf-8').splitlines()
+            reader = csv.reader(decoded_file)
+
+            for row in reader:
+                roll_number = row[0]
+
+                # Extract department code
+                dept_code = roll_number[6:8]
+
+                dept_map = {
+                    "05": "CSE",
+                    "66": "CSM",
+                    "67": "CSD",
+                    "04": "ECE",
+                }
+
+                dept_name = dept_map.get(dept_code)
+
+                if dept_name:
+                    department = Department.objects.get(code=dept_name)
+
+                    ExamStudent.objects.create(
+                        exam=exam,
+                        roll_number=roll_number,
+                        department=department
+                    )
+
+            messages.success(request, "Students uploaded successfully!")
+
+        return redirect('exam_list')

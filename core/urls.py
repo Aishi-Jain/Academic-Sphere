@@ -25,4 +25,10 @@ urlpatterns = [
     path('dashboard/exams/', views.ExamListView.as_view(), name='exam_list'),
     path('dashboard/exams/add/', views.ExamCreateView.as_view(), name='exam_add'),
 
+    path(
+    'dashboard/exams/<int:exam_id>/upload/',
+    views.UploadExamStudentsView.as_view(),
+    name='upload_exam_students'
+    ),
+
 ]

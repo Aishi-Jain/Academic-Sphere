@@ -3,10 +3,13 @@
 <a href="{% url 'exam_add' %}">Create Exam</a><br><br>
 
 {% for exam in exams %}
-    {{ exam.exam_type }} - Semester {{ exam.semester }} - {{ exam.exam_date }}
+    {{ exam.exam_type }} - Year {{ exam.year }} - Semester {{ exam.semester }}
+
+    <a href="{% url 'upload_exam_students' exam.id %}">
+        Upload Students
+    </a>
+
     <br>
-{% empty %}
-    No exams created.
 {% endfor %}
 
 <a href="{% url 'dashboard' %}">Back</a>
