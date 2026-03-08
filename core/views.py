@@ -12,6 +12,8 @@ from .permissions import admin_required
 from .models import Circular
 from .forms import CircularForm
 from django.views.generic import UpdateView, DeleteView
+from .models import Exam, ExamStudent, SeatingPlan, RoomAllocation
+from .forms import ExamForm, ExamStudentUploadForm
 
 @login_required
 def home_redirect(request):
@@ -202,3 +204,14 @@ class CircularDeleteView(DeleteView):
             return redirect('home')
         return super().dispatch(request, *args, **kwargs)
 
+class ExamListView(ListView):
+    model = Exam
+    template_name = 'core/exam_list.html'
+    context_object_name = 'exams'
+
+
+class ExamCreateView(CreateView):
+    model = Exam
+    form_class = ExamForm
+    template_name = 'core/exam_form.html'
+    success_url = reverse_lazy('exam_list')

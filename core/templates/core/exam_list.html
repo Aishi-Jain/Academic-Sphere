@@ -1,0 +1,12 @@
+<h2>Exams</h2>
+
+<a href="{% url 'exam_add' %}">Create Exam</a><br><br>
+
+{% for exam in exams %}
+    {{ exam.exam_type }} - Semester {{ exam.semester }} - {{ exam.exam_date }}
+    <br>
+{% empty %}
+    No exams created.
+{% endfor %}
+
+<a href="{% url 'dashboard' %}">Back</a>

@@ -22,4 +22,7 @@ urlpatterns = [
     path('dashboard/circulars/edit/<int:pk>/', views.CircularUpdateView.as_view(), name='circular_edit'),
     path('dashboard/circulars/delete/<int:pk>/', views.CircularDeleteView.as_view(), name='circular_delete'),
 
+    path('dashboard/exams/', views.ExamListView.as_view(), name='exam_list'),
+    path('dashboard/exams/add/', views.ExamCreateView.as_view(), name='exam_add'),
+
 ]

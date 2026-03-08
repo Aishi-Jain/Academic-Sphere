@@ -75,3 +75,43 @@ class Circular(models.Model):
 
     def __str__(self):
         return self.title
+
+class Exam(models.Model):
+    EXAM_TYPE = [
+        ('MID1', 'Mid 1'),
+        ('MID2', 'Mid 2'),
+    ]
+
+    exam_type = models.CharField(max_length=10, choices=EXAM_TYPE)
+    semester = models.IntegerField()
+    exam_date = models.DateField()
+
+    def __str__(self):
+        return f"{self.get_exam_type_display()} - Semester {self.semester}"
+    
+class ExamStudent(models.Model):
+    exam = models.ForeignKey(Exam, on_delete=models.CASCADE)
+    roll_number = models.CharField(max_length=20)
+    department = models.ForeignKey(Department, on_delete=models.CASCADE)
+
+    def __str__(self):
+        return self.roll_number
+    
+class SeatingPlan(models.Model):
+    exam = models.ForeignKey(Exam, on_delete=models.CASCADE)
+    classroom = models.ForeignKey(Classroom, on_delete=models.CASCADE)
+    roll_number = models.CharField(max_length=20)
+    bench_number = models.IntegerField()
+
+    def __str__(self):
+        return f"{self.roll_number} - {self.classroom.room_no}"
+    
+class RoomAllocation(models.Model):
+    exam = models.ForeignKey(Exam, on_delete=models.CASCADE)
+    classroom = models.ForeignKey(Classroom, on_delete=models.CASCADE)
+    start_roll = models.CharField(max_length=20)
+    end_roll = models.CharField(max_length=20)
+    student_count = models.IntegerField()
+
+    def __str__(self):
+        return f"{self.classroom.room_no} ({self.student_count})"

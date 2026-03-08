@@ -1,5 +1,5 @@
 from django import forms
-from .models import User, Classroom, Circular
+from .models import Exam, User, Classroom, Circular
 
 
 class UserForm(forms.ModelForm):
@@ -25,3 +25,11 @@ class CircularForm(forms.ModelForm):
     class Meta:
         model = Circular
         fields = '__all__'
+
+class ExamForm(forms.ModelForm):
+    class Meta:
+        model = Exam 
+        fields = '__all__'
+
+class ExamStudentUploadForm(forms.Form):
+    csv_file = forms.FileField()
