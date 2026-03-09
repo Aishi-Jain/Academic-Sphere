@@ -1,0 +1,23 @@
+<h2>{{ exam }} Seating Plan</h2>
+
+<table border="1" cellpadding="8">
+
+<tr>
+<th>DEPARTMENT</th>
+<th>ROLL NO</th>
+<th>COUNT</th>
+<th>ROOM</th>
+</tr>
+
+{% for r in report %}
+
+<tr>
+<td>{{ r.dept }}</td>
+<td>{{ r.start }} - {{ r.end }}</td>
+<td>{{ r.count }}</td>
+<td>{{ r.room }}</td>
+</tr>
+
+{% endfor %}
+
+</table>

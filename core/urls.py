@@ -46,4 +46,10 @@ urlpatterns = [
     name='view_seating'
     ),
 
+    path(
+    'dashboard/exams/<int:exam_id>/report/',
+    views.SeatingReportView.as_view(),
+    name='seating_report'
+)
+
 ]

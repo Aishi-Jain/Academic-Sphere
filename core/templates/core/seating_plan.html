@@ -1,38 +1,26 @@
 <h2>Seating Plan - {{ exam }}</h2>
 
-{% for room, seats in rooms.items %}
+{% for room, benches in rooms.items %}
 
 <h3>Room {{ room }}</h3>
 
-<table border="1" cellpadding="6">
-
+<table border="1">
 <tr>
 <th>Bench</th>
 <th>Student 1</th>
 <th>Student 2</th>
 </tr>
 
-{% regroup seats by bench_number as bench_list %}
-
-{% for bench in bench_list %}
+{% for bench, students in benches.items %}
 
 <tr>
-<td>{{ bench.grouper }}</td>
-
-<td>{{ bench.list.0.roll_number }}</td>
-
-<td>
-{% if bench.list|length > 1 %}
-{{ bench.list.1.roll_number }}
-{% endif %}
-</td>
-
+<td>{{ bench }}</td>
+<td>{{ students.0 }}</td>
+<td>{{ students.1 }}</td>
 </tr>
 
 {% endfor %}
 
 </table>
-
-<br><br>
 
 {% endfor %}

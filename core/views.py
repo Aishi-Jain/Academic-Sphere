@@ -291,92 +291,135 @@ class GenerateSeatingView(View):
         SeatingPlan.objects.filter(exam=exam).delete()
         RoomAllocation.objects.filter(exam=exam).delete()
 
-        students = ExamStudent.objects.filter(exam=exam).order_by('roll_number')
-
         classrooms = list(Classroom.objects.all().order_by('room_no'))
 
-        # Group students by department
-        dept_students = {}
+        DEPT_ORDER = ["CSE", "CSM", "CSD", "ECE", "AIDS", "IT"]
 
-        for student in students:
-            dept = student.department.code
-            dept_students.setdefault(dept, []).append(student.roll_number)
+        students = list(
+            ExamStudent.objects.filter(exam=exam).order_by("roll_number")
+        )
+
+        # split regular vs LE
+        regular = []
+        le = []
+
+        for s in students:
+            if "Q95" in s.roll_number:
+                le.append(s)
+            else:
+                regular.append(s)
+
+
+        # group regular students by department
+        dept = {
+            "CSE": [],
+            "CSM": [],
+            "CSD": [],
+            "ECE": [],
+            "IT": [],
+            "AIDS": []
+        }
+
+        for s in regular:
+            code = s.department.code
+            if code in dept:
+                dept[code].append(s)
+
+
+        # department pairing
+        pairs = [
+            ("CSE", "CSM"),
+            ("CSD", "ECE"),
+            ("IT", "AIDS")
+        ]
+
 
         room_index = 0
 
-        while len(dept_students) > 1:
 
-            # sort departments by remaining students
-            sorted_depts = sorted(
-                dept_students.items(),
-                key=lambda x: len(x[1]),
-                reverse=True
-            )
+        for d1, d2 in pairs:
 
-            dept_a, list_a = sorted_depts[0]
-            dept_b, list_b = sorted_depts[1]
+            dept1 = dept[d1]
+            dept2 = dept[d2]
 
-            count = min(len(list_a), len(list_b))
+            idx1 = 0
+            idx2 = 0
 
-            while count >= 30:
+            while idx1 < len(dept1) and idx2 < len(dept2):
 
                 if room_index >= len(classrooms):
-                    messages.error(request, "Not enough classrooms available.")
-                    return redirect('exam_list')
+                    break
 
                 room = classrooms[room_index]
+                bench = 1
+
+                while bench <= 30 and idx1 < len(dept1) and idx2 < len(dept2):
+
+                    s1 = dept1[idx1]
+                    s2 = dept2[idx2]
+
+                    SeatingPlan.objects.create(
+                        exam=exam,
+                        classroom=room,
+                        bench_number=bench,
+                        roll_number=s1.roll_number
+                    )
+
+                    SeatingPlan.objects.create(
+                        exam=exam,
+                        classroom=room,
+                        bench_number=bench,
+                        roll_number=s2.roll_number
+                    )
+
+                    idx1 += 1
+                    idx2 += 1
+                    bench += 1
+
                 room_index += 1
 
-                students_a = list_a[:30]
-                students_b = list_b[:30]
+                room_index += 1
 
-                list_a[:] = list_a[30:]
-                list_b[:] = list_b[30:]
+        le_group1 = []
+        le_group2 = []
 
-                for i in range(30):
+        for s in le:
+            code = s.department.code
 
-                    SeatingPlan.objects.create(
-                        exam=exam,
-                        classroom=room,
-                        roll_number=students_a[i],
-                        bench_number=i + 1
-                    )
+            if code in ["CSE", "CSM", "ECE"]:
+                le_group1.append(s)
+            else:
+                le_group2.append(s)
 
-                    SeatingPlan.objects.create(
-                        exam=exam,
-                        classroom=room,
-                        roll_number=students_b[i],
-                        bench_number=i + 1
-                    )
 
-                RoomAllocation.objects.create(
+        for group in [le_group1, le_group2]:
+
+            if room_index >= len(classrooms):
+                break
+
+            room = classrooms[room_index]
+
+            bench = 1
+
+            for s in group:
+
+                SeatingPlan.objects.create(
                     exam=exam,
                     classroom=room,
-                    start_roll=students_a[0],
-                    end_roll=students_a[-1],
-                    student_count=30
+                    bench_number=bench,
+                    roll_number=s.roll_number
                 )
 
-                RoomAllocation.objects.create(
-                    exam=exam,
-                    classroom=room,
-                    start_roll=students_b[0],
-                    end_roll=students_b[-1],
-                    student_count=30
-                )
+                bench += 1
 
-                count -= 30
+                if bench > 30:
+                    break
 
-            if len(list_a) == 0:
-                del dept_students[dept_a]
+            room_index += 1
 
-            if len(list_b) == 0:
-                del dept_students[dept_b]
-
-        messages.success(request, "Seating plan generated successfully!")
-
+        messages.success(request, "Seating generated successfully")
         return redirect('exam_list')
-
+        
 class SeatingPlanView(View):
 
     template_name = 'core/seating_plan.html'
@@ -393,9 +436,14 @@ class SeatingPlanView(View):
         rooms = {}
 
         for seat in seating:
-            room = seat.classroom.room_no
 
-            rooms.setdefault(room, []).append(seat)
+            room = seat.classroom.room_no
+            bench = seat.bench_number
+
+            rooms.setdefault(room, {})
+            rooms[room].setdefault(bench, [])
+
+            rooms[room][bench].append(seat.roll_number)
 
         context = {
             'exam': exam,
@@ -403,3 +451,61 @@ class SeatingPlanView(View):
         }
 
         return render(request, self.template_name, context)
+
+class SeatingReportView(View):
+
+    template_name = "core/seating_report.html"
+
+    def get(self, request, exam_id):
+
+        exam = get_object_or_404(Exam, id=exam_id)
+
+        report = []
+
+        rooms = SeatingPlan.objects.filter(exam=exam).values_list(
+            "classroom__room_no", flat=True
+        ).distinct()
+
+
+        for room in rooms:
+
+            seats = SeatingPlan.objects.filter(
+                exam=exam,
+                classroom__room_no=room
+            ).order_by("roll_number")
+
+            dept_groups = {}
+
+            for s in seats:
+
+                roll = s.roll_number
+
+                dept_code = roll[6:8]
+
+                dept_map = {
+                    "05": "CSE",
+                    "66": "CSM",
+                    "67": "CSD",
+                    "04": "ECE",
+                    "72": "AIDS",
+                    "12": "IT"
+                }
+
+                dept = dept_map.get(dept_code, "UNKNOWN")
+
+                dept_groups.setdefault(dept, []).append(roll)
+
+            for dept, rolls in dept_groups.items():
+
+                report.append({
+                    "dept": dept,
+                    "start": rolls[0],
+                    "end": rolls[-1],
+                    "count": len(rolls),
+                    "room": room
+                })
+
+        return render(request, self.template_name, {
+            "exam": exam,
+            "report": report
+        })
