@@ -16,10 +16,17 @@ class UserForm(forms.ModelForm):
             user.save()
         return user
 
+from .models import Department
+
+class DepartmentForm(forms.ModelForm):
+    class Meta:
+        model = Department
+        fields = '__all__'
+
 class ClassroomForm(forms.ModelForm):
     class Meta:
         model = Classroom
-        fields = '__all__'
+        fields = ['room_no', 'capacity']
 
 class CircularForm(forms.ModelForm):
     class Meta:

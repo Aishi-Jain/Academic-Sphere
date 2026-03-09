@@ -52,7 +52,12 @@ class Faculty(models.Model):
 class Classroom(models.Model):
     room_no = models.CharField(max_length=20)
     capacity = models.IntegerField()
-    department = models.ForeignKey(Department, on_delete=models.CASCADE)
+    department = models.ForeignKey(
+    Department,
+    on_delete=models.SET_NULL,
+    null=True,
+    blank=True
+    )
 
     def __str__(self):
         return f"{self.room_no} ({self.department.code})"

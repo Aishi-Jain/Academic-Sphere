@@ -12,6 +12,9 @@ urlpatterns = [
     path('dashboard/users/edit/<int:pk>/', views.UserUpdateView.as_view(), name='user_edit'),
     path('dashboard/users/delete/<int:pk>/', views.UserDeleteView.as_view(), name='user_delete'),
 
+    path('dashboard/departments/', views.DepartmentListView.as_view(), name='department_list'),
+    path('dashboard/departments/add/', views.DepartmentCreateView.as_view(), name='department_add'),
+
     path('dashboard/classrooms/', views.ClassroomListView.as_view(), name='classroom_list'),
     path('dashboard/classrooms/add/', views.ClassroomCreateView.as_view(), name='classroom_add'),
     path('dashboard/classrooms/edit/<int:pk>/', views.ClassroomUpdateView.as_view(), name='classroom_edit'),
@@ -29,6 +32,18 @@ urlpatterns = [
     'dashboard/exams/<int:exam_id>/upload/',
     views.UploadExamStudentsView.as_view(),
     name='upload_exam_students'
+    ),
+
+    path(
+    'dashboard/exams/<int:exam_id>/generate-seating/',
+    views.GenerateSeatingView.as_view(),
+    name='generate_seating'
+    ),
+
+    path(
+    'dashboard/exams/<int:exam_id>/seating/',
+    views.SeatingPlanView.as_view(),
+    name='view_seating'
     ),
 
 ]

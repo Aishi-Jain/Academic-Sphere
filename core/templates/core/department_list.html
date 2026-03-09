@@ -1,0 +1,10 @@
+<h2>Departments</h2>
+
+<a href="{% url 'department_add' %}">Add Department</a>
+
+<br><br>
+
+{% for dept in departments %}
+    {{ dept.name }} - {{ dept.code }}
+    <br>
+{% endfor %}

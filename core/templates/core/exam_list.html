@@ -9,6 +9,14 @@
         Upload Students
     </a>
 
+    <a href="{% url 'generate_seating' exam.id %}">
+        Generate Seating
+    </a>
+
+    <a href="{% url 'view_seating' exam.id %}">
+        View Seating
+    </a>
+
     <br>
 {% endfor %}
 

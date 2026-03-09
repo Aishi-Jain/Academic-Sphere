@@ -10,7 +10,7 @@ from django.contrib import messages
 from django.views.generic import View, ListView, CreateView
 from django.urls import reverse_lazy
 from .models import User, Classroom, Circular
-from .forms import UserForm, ClassroomForm, CircularForm
+from .forms import DepartmentForm, UserForm, ClassroomForm, CircularForm
 from .permissions import admin_required
 from .models import Circular
 from .forms import CircularForm
@@ -117,6 +117,18 @@ class UserDeleteView(DeleteView):
         if not (request.user.role == 'ADMIN' or request.user.is_superuser):
             return redirect('home')
         return super().dispatch(request, *args, **kwargs)
+    
+class DepartmentListView(ListView):
+    model = Department
+    template_name = 'core/department_list.html'
+    context_object_name = 'departments'
+
+
+class DepartmentCreateView(CreateView):
+    model = Department
+    form_class = DepartmentForm
+    template_name = 'core/department_form.html'
+    success_url = reverse_lazy('department_list')
 
 class ClassroomListView(ListView):
     model = Classroom
@@ -234,11 +246,13 @@ class UploadExamStudentsView(View):
         if form.is_valid():
 
             exam = get_object_or_404(Exam, id=exam_id)
+            ExamStudent.objects.filter(exam=exam).delete()
 
             csv_file = request.FILES['csv_file']
 
             decoded_file = csv_file.read().decode('utf-8').splitlines()
             reader = csv.reader(decoded_file)
+            next(reader, None)
 
             for row in reader:
                 roll_number = row[0]
@@ -248,9 +262,10 @@ class UploadExamStudentsView(View):
 
                 dept_map = {
                     "05": "CSE",
-                    "66": "CSM",
-                    "67": "CSD",
-                    "04": "ECE",
+                    "66": "CSE (AIML)",
+                    "67": "CSE (DS)",
+                    "72": "AIDS",                    "04": "ECE",
+                    "12": "IT",
                 }
 
                 dept_name = dept_map.get(dept_code)
@@ -267,3 +282,124 @@ class UploadExamStudentsView(View):
             messages.success(request, "Students uploaded successfully!")
 
         return redirect('exam_list')
+    
+class GenerateSeatingView(View):
+
+    def get(self, request, exam_id):
+
+        exam = get_object_or_404(Exam, id=exam_id)
+        SeatingPlan.objects.filter(exam=exam).delete()
+        RoomAllocation.objects.filter(exam=exam).delete()
+
+        students = ExamStudent.objects.filter(exam=exam).order_by('roll_number')
+
+        classrooms = list(Classroom.objects.all().order_by('room_no'))
+
+        # Group students by department
+        dept_students = {}
+
+        for student in students:
+            dept = student.department.code
+            dept_students.setdefault(dept, []).append(student.roll_number)
+
+        room_index = 0
+
+        while len(dept_students) > 1:
+
+            # sort departments by remaining students
+            sorted_depts = sorted(
+                dept_students.items(),
+                key=lambda x: len(x[1]),
+                reverse=True
+            )
+
+            dept_a, list_a = sorted_depts[0]
+            dept_b, list_b = sorted_depts[1]
+
+            count = min(len(list_a), len(list_b))
+
+            while count >= 30:
+
+                if room_index >= len(classrooms):
+                    messages.error(request, "Not enough classrooms available.")
+                    return redirect('exam_list')
+
+                room = classrooms[room_index]
+                room_index += 1
+
+                students_a = list_a[:30]
+                students_b = list_b[:30]
+
+                list_a[:] = list_a[30:]
+                list_b[:] = list_b[30:]
+
+                for i in range(30):
+
+                    SeatingPlan.objects.create(
+                        exam=exam,
+                        classroom=room,
+                        roll_number=students_a[i],
+                        bench_number=i + 1
+                    )
+
+                    SeatingPlan.objects.create(
+                        exam=exam,
+                        classroom=room,
+                        roll_number=students_b[i],
+                        bench_number=i + 1
+                    )
+
+                RoomAllocation.objects.create(
+                    exam=exam,
+                    classroom=room,
+                    start_roll=students_a[0],
+                    end_roll=students_a[-1],
+                    student_count=30
+                )
+
+                RoomAllocation.objects.create(
+                    exam=exam,
+                    classroom=room,
+                    start_roll=students_b[0],
+                    end_roll=students_b[-1],
+                    student_count=30
+                )
+
+                count -= 30
+
+            if len(list_a) == 0:
+                del dept_students[dept_a]
+
+            if len(list_b) == 0:
+                del dept_students[dept_b]
+
+        messages.success(request, "Seating plan generated successfully!")
+
+        return redirect('exam_list')
+
+class SeatingPlanView(View):
+
+    template_name = 'core/seating_plan.html'
+
+    def get(self, request, exam_id):
+
+        exam = get_object_or_404(Exam, id=exam_id)
+
+        seating = SeatingPlan.objects.filter(exam=exam).order_by(
+            'classroom__room_no',
+            'bench_number'
+        )
+
+        rooms = {}
+
+        for seat in seating:
+            room = seat.classroom.room_no
+
+            rooms.setdefault(room, []).append(seat)
+
+        context = {
+            'exam': exam,
+            'rooms': rooms
+        }
+
+        return render(request, self.template_name, context)
